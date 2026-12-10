@@ -1,0 +1,28 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prototipo privado</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:17px/1.5 system-ui,-apple-system,sans-serif;background:#f4f2ee;color:#16181c}p{max-width:32ch;text-align:center;padding:24px}</style></head><body><p id="m">Abriendo el prototipo…</p><script>
+const BASE = "/prototipo-tienda/";
+const m = document.getElementById('m');
+const AVISO = "Este prototipo es privado. Ábrelo con el enlace completo que te han enviado.", NAVEGADOR = "Este navegador no puede abrirlo. Prueba en Chrome o Safari, fuera del modo privado y fuera del navegador de otras apps.";
+function abrirBD() { return new Promise((ok, mal) => { const r = indexedDB.open('prototipo', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); }); }
+async function bd(modo, valor) { const db = await abrirBD(); return new Promise((ok, mal) => { const st = db.transaction('k', modo).objectStore('k'); const q = modo === 'readwrite' ? st.put(valor, 'k') : st.get('k'); q.onsuccess = () => ok(q.result); q.onerror = () => mal(q.error); }); }
+function desdeB64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer; }
+function puede() { return 'serviceWorker' in navigator && window.indexedDB && window.crypto && crypto.subtle; }
+async function preparar() {
+  const h = new URLSearchParams(location.hash.slice(1)), k = h.get('k');
+  if (k) { const raw = desdeB64(k); if (raw.byteLength !== 32) throw new Error('enlace incompleto'); await bd('readwrite', raw); }
+  else if (!(await bd('readonly'))) return false;
+  const reg = await navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE });
+  await navigator.serviceWorker.ready;
+  (reg.active || reg.waiting || reg.installing).postMessage('clave');
+  return true;
+}
+(async () => {
+  if (!puede()) { m.textContent = NAVEGADOR; return; }
+  try {
+    const h = new URLSearchParams(location.hash.slice(1));
+    let ir = h.get('ir') || 'opcion-a/index.html';
+    if (!/^[\w\-./]+(\?[\w=&%.\-]*)?$/.test(ir) || ir.includes('..')) ir = 'opcion-a/index.html';
+    if (!(await preparar())) { m.textContent = AVISO; return; }
+    location.replace(BASE + 's/' + ir);
+  } catch (e) { m.textContent = NAVEGADOR; }
+})();
+</script></body></html>
