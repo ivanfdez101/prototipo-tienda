@@ -25,7 +25,7 @@ async function servir(u, raiz, pagina) {
   if (!k) return aviso();
   const firma = new Uint8Array(await crypto.subtle.sign('HMAC', k.nom, new TextEncoder().encode(rel)));
   const id = Array.from(firma, (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
-  const r = await fetch(new URL('c/' + id, self.registration.scope));
+  const r = await fetch(new URL('c/' + id, self.registration.scope), { cache: 'no-cache' });
   if (!r.ok && pagina) return aviso();   // con una clave equivocada ninguna página aparece
   if (!r.ok) return new Response('No encontrado', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   const buf = await r.arrayBuffer();

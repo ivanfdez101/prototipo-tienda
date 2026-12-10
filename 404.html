@@ -11,8 +11,12 @@ async function preparar() {
   if (k) { const raw = desdeB64(k); if (raw.byteLength !== 32) throw new Error('enlace incompleto'); await bd('readwrite', raw); }
   else if (!(await bd('readonly'))) return false;
   const reg = await navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE });
+  try { await reg.update(); } catch (e) {}
+  const nuevo = reg.installing || reg.waiting;
+  if (nuevo) await new Promise((ok) => { nuevo.addEventListener('statechange', () => { if (nuevo.state === 'activated' || nuevo.state === 'redundant') ok(); }); setTimeout(ok, 5000); });
   await navigator.serviceWorker.ready;
   (reg.active || reg.waiting || reg.installing).postMessage('clave');
+  await new Promise((ok) => setTimeout(ok, 50));
   return true;
 }
 (async () => {
